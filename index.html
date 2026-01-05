@@ -1,15 +1,20 @@
 <!DOCTYPE html>
-<html lang="fa">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>فرم درخواست اتوماسیون</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       margin: 0;
-      padding: 0;
+      padding: 20px;
       font-family: 'Tahoma', sans-serif;
       background: linear-gradient(135deg, #f5f7fa, #c3cfe2);
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -20,7 +25,8 @@
       padding: 40px;
       border-radius: 15px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-      width: 400px;
+      width: 100%;
+      max-width: 400px;
       text-align: center;
     }
 
@@ -30,15 +36,28 @@
       font-size: 24px;
     }
 
+    .form-group {
+      margin-bottom: 15px;
+      text-align: right;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+      font-size: 13px;
+    }
+
     input, textarea {
       width: 100%;
       padding: 12px;
-      margin-bottom: 15px;
       border-radius: 8px;
       border: 1px solid #ccc;
       font-size: 14px;
+      font-family: 'Tahoma', sans-serif;
       outline: none;
       transition: 0.3s;
+      direction: rtl;
     }
 
     input:focus, textarea:focus {
@@ -46,20 +65,58 @@
       box-shadow: 0 0 5px rgba(108, 99, 255, 0.3);
     }
 
+    input.error, textarea.error {
+      border-color: #e74c3c;
+      box-shadow: 0 0 5px rgba(231, 76, 60, 0.3);
+    }
+
+    input.success, textarea.success {
+      border-color: #27ae60;
+    }
+
+    .error-message {
+      color: #e74c3c;
+      font-size: 11px;
+      margin-top: 5px;
+      display: none;
+    }
+
     button {
       width: 100%;
-      padding: 12px;
+      padding: 14px;
       background-color: #6c63ff;
       color: white;
       border: none;
       border-radius: 8px;
       font-size: 16px;
+      font-family: 'Tahoma', sans-serif;
       cursor: pointer;
       transition: 0.3s;
+      position: relative;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       background-color: #5750d4;
+      transform: translateY(-2px);
+    }
+
+    button:disabled {
+      background-color: #a0a0a0;
+      cursor: not-allowed;
+    }
+
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-radius: 50%;
+      border-top-color: #fff;
+      animation: spin 1s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
     }
 
     .footer-text {
@@ -67,42 +124,237 @@
       font-size: 12px;
       color: #666;
     }
+
+    .success-message {
+      background: #d4edda;
+      color: #155724;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      display: none;
+    }
+
+    .global-error {
+      background: #f8d7da;
+      color: #721c24;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      display: none;
+    }
+
+    /* انیمیشن ظاهر شدن */
+    .form-container {
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
   </style>
 </head>
 <body>
   <div class="form-container">
-    <h2>فرم درخواست اتوماسیون</h2>
-    <form id="automationForm" enctype="multipart/form-data">
-      <input type="text" name="firstName" placeholder="نام" required>
-      <input type="text" name="lastName" placeholder="نام خانوادگی" required>
-      <input type="email" name="email" placeholder="ایمیل" required>
-      <input type="tel" name="phone" placeholder="شماره تماس" required>
-      <textarea name="message" placeholder="پیام شما" rows="4" required></textarea>
-      <input type="file" name="fileUpload" accept="image/*,application/pdf" required>
-      <button type="submit">ارسال</button>
+    <h2>📋 فرم درخواست اتوماسیون</h2>
+    
+    <div class="success-message" id="successMsg">
+      ✅ اطلاعات شما با موفقیت ارسال شد!
+    </div>
+    
+    <div class="global-error" id="globalError">
+      ❌ خطا در ارسال. لطفاً دوباره تلاش کنید.
+    </div>
+
+    <form id="automationForm" novalidate>
+      <div class="form-group">
+        <label for="firstName">نام *</label>
+        <input type="text" id="firstName" name="firstName" placeholder="نام خود را وارد کنید">
+        <div class="error-message" id="firstNameError">لطفاً نام خود را وارد کنید</div>
+      </div>
+
+      <div class="form-group">
+        <label for="lastName">نام خانوادگی *</label>
+        <input type="text" id="lastName" name="lastName" placeholder="نام خانوادگی خود را وارد کنید">
+        <div class="error-message" id="lastNameError">لطفاً نام خانوادگی خود را وارد کنید</div>
+      </div>
+
+      <div class="form-group">
+        <label for="email">ایمیل *</label>
+        <input type="email" id="email" name="email" placeholder="example@email.com" dir="ltr" style="text-align: left;">
+        <div class="error-message" id="emailError">لطفاً ایمیل معتبر وارد کنید</div>
+      </div>
+
+      <div class="form-group">
+        <label for="phone">شماره تماس *</label>
+        <input type="tel" id="phone" name="phone" placeholder="09123456789" dir="ltr" style="text-align: left;">
+        <div class="error-message" id="phoneError">لطفاً شماره تماس معتبر وارد کنید (مثال: 09123456789)</div>
+      </div>
+
+      <div class="form-group">
+        <label for="message">پیام شما *</label>
+        <textarea id="message" name="message" placeholder="پیام خود را بنویسید..." rows="4"></textarea>
+        <div class="error-message" id="messageError">لطفاً پیام خود را وارد کنید</div>
+      </div>
+
+      <button type="submit" id="submitBtn">
+        <span id="btnText">ارسال درخواست</span>
+        <span id="btnLoading" class="loading" style="display: none;"></span>
+      </button>
     </form>
-    <div class="footer-text">تمام اطلاعات شما محفوظ است.</div>
+    
+    <div class="footer-text">🔒 تمام اطلاعات شما محفوظ است.</div>
   </div>
 
   <script>
-    const webhookURL = "https://34710-i6zm7.s3.irann8n.com/webhook/c664f058-76d3-49d1-9039-10bc589105ab"; // جایگزین کن
+    // آدرس Webhook - این را با آدرس واقعی خود جایگزین کنید
+    const webhookURL = "https://34710-i6zm7.s3.irann8n.com/webhook/c664f058-76d3-49d1-9039-10bc589105ab";
 
-    document.getElementById("automationForm").addEventListener("submit", async (e) => {
+    // المان‌ها
+    const form = document.getElementById("automationForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const btnText = document.getElementById("btnText");
+    const btnLoading = document.getElementById("btnLoading");
+    const successMsg = document.getElementById("successMsg");
+    const globalError = document.getElementById("globalError");
+
+    // الگوهای اعتبارسنجی
+    const patterns = {
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+      phone: /^09[0-9]{9}$/,
+      name: /^[\u0600-\u06FFa-zA-Z\s]{2,}$/
+    };
+
+    // اعتبارسنجی یک فیلد
+    function validateField(field, pattern = null) {
+      const value = field.value.trim();
+      const errorEl = document.getElementById(field.id + "Error");
+      
+      let isValid = value.length > 0;
+      
+      if (isValid && pattern) {
+        isValid = pattern.test(value);
+      }
+
+      if (isValid) {
+        field.classList.remove("error");
+        field.classList.add("success");
+        if (errorEl) errorEl.style.display = "none";
+      } else {
+        field.classList.remove("success");
+        field.classList.add("error");
+        if (errorEl) errorEl.style.display = "block";
+      }
+
+      return isValid;
+    }
+
+    // اعتبارسنجی کل فرم
+    function validateForm() {
+      let isValid = true;
+
+      if (!validateField(document.getElementById("firstName"), patterns.name)) isValid = false;
+      if (!validateField(document.getElementById("lastName"), patterns.name)) isValid = false;
+      if (!validateField(document.getElementById("email"), patterns.email)) isValid = false;
+      if (!validateField(document.getElementById("phone"), patterns.phone)) isValid = false;
+      if (!validateField(document.getElementById("message"))) isValid = false;
+
+      return isValid;
+    }
+
+    // اعتبارسنجی در لحظه تایپ
+    document.getElementById("firstName").addEventListener("input", (e) => validateField(e.target, patterns.name));
+    document.getElementById("lastName").addEventListener("input", (e) => validateField(e.target, patterns.name));
+    document.getElementById("email").addEventListener("input", (e) => validateField(e.target, patterns.email));
+    document.getElementById("phone").addEventListener("input", (e) => validateField(e.target, patterns.phone));
+    document.getElementById("message").addEventListener("input", (e) => validateField(e.target));
+
+    // نمایش/مخفی کردن وضعیت لودینگ
+    function setLoading(loading) {
+      submitBtn.disabled = loading;
+      btnText.style.display = loading ? "none" : "inline";
+      btnLoading.style.display = loading ? "inline-block" : "none";
+    }
+
+    // نمایش پیام موفقیت
+    function showSuccess() {
+      successMsg.style.display = "block";
+      globalError.style.display = "none";
+      setTimeout(() => {
+        successMsg.style.display = "none";
+      }, 5000);
+    }
+
+    // نمایش پیام خطا
+    function showError() {
+      globalError.style.display = "block";
+      successMsg.style.display = "none";
+      setTimeout(() => {
+        globalError.style.display = "none";
+      }, 5000);
+    }
+
+    // ارسال فرم
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
 
-      const form = e.target;
-      const formData = new FormData(form);
+      // مخفی کردن پیام‌های قبلی
+      successMsg.style.display = "none";
+      globalError.style.display = "none";
+
+      // اعتبارسنجی
+      if (!validateForm()) {
+        return;
+      }
+
+      // بررسی اتصال اینترنت
+      if (!navigator.onLine) {
+        alert("لطفاً اتصال اینترنت خود را بررسی کنید.");
+        return;
+      }
+
+      setLoading(true);
+
+      // جمع‌آوری داده‌ها
+      const formData = {
+        firstName: document.getElementById("firstName").value.trim(),
+        lastName: document.getElementById("lastName").value.trim(),
+        email: document.getElementById("email").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        message: document.getElementById("message").value.trim(),
+        submittedAt: new Date().toISOString()
+      };
 
       try {
-        await fetch(webhookURL, {
+        const response = await fetch(webhookURL, {
           method: "POST",
-          body: formData
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(formData)
         });
-        alert("اطلاعات و فایل شما با موفقیت ارسال شد!");
-        form.reset();
+
+        if (response.ok) {
+          showSuccess();
+          form.reset();
+          // حذف کلاس‌های success از فیلدها
+          document.querySelectorAll("input, textarea").forEach(el => {
+            el.classList.remove("success", "error");
+          });
+        } else {
+          throw new Error("Server error");
+        }
       } catch (error) {
-        alert("ارسال اطلاعات با خطا مواجه شد. لطفاً دوباره تلاش کنید.");
-        console.error(error);
+        console.error("Error:", error);
+        showError();
+      } finally {
+        setLoading(false);
       }
     });
   </script>
